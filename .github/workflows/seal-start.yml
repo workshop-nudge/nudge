@@ -1,0 +1,17 @@
+# Starts the auditor's seal (Guille98A/auditor-seal) the moment a freeze line is posted here (CH-63, CH-65).
+# SEAL_DISPATCH is Guillem's fine-grained token: Actions write on auditor-seal only. It can only start a run;
+# the seal still opens only on a freeze line, so starting it early opens nothing. The cron there stays as the spare.
+name: seal-start
+on:
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  start:
+    if: github.event.comment.user.login == 'oscargrove' && startsWith(github.event.comment.body, 'frozen ')
+    runs-on: ubuntu-latest
+    steps:
+      - env: { T: '${{ secrets.SEAL_DISPATCH }}' }
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/Guille98A/auditor-seal/actions/workflows/seal.yml/dispatches -d '{"ref":"main"}'
