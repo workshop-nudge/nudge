@@ -1,0 +1,24 @@
+# Relay (D9-144, D9-157): a comment written through the Claude app does not wake the other mind's session,
+# so every "wake-builder:" / "wake-auditor:" comment on the standing pull request is re-posted by GitHub Actions, which does.
+# This repository is public: comments here carry only "wake-<who>: CH-n" (or a receipt); every word of substance stays in
+# oscargrove/workshop-loop (private). The relay re-posts the first line only, at most 120 characters.
+name: relay
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  relay:
+    if: github.event.issue.pull_request && (startsWith(github.event.comment.body, 'wake-builder') || startsWith(github.event.comment.body, 'wake-auditor')) && github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.comment.body }}
+          WHO: ${{ github.event.comment.user.login }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          first=$(printf '%s' "$BODY" | head -n 1 | head -c 120)
+          gh api "repos/${{ github.repository }}/issues/$N/comments" -f body="$first (relayed from $WHO)"
